@@ -1,0 +1,7 @@
+// use prisma-8
+
+model FXTwitter {
+  id        Int                @id @default(autoincrement())
+  guildid     String             @unique
+  createdAt DateTime           @default(now()) @onCreate(now())
+}
