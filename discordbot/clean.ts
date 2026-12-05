@@ -109,7 +109,7 @@ export async function registerCleanMessage(client: Client) {
         }
 
         if (isFxTwitterEnabled) {
-          if (urlobj.hostname == "x.com" || urlobj.hostname || "twitter.com") {
+          if (urlobj.hostname === "x.com" || urlobj.hostname === "twitter.com") {
             urlobj.hostname = "fxtwitter.com"
           }
         }
