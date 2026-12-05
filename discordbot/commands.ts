@@ -49,21 +49,29 @@ export const commandData = [
 
 async function handleHelp(interaction: ChatInputCommandInteraction) {
   const topEmbed = new EmbedBuilder()
-    .setTitle("URL Cleanerの使い方")
+    .setTitle("🔗URL Cleanerの使い方")
     .setColor(Colors.Blue)
-    .setDescription("URLの不要なパラメータを\n自動で編集することができます。");
+    .setDescription("🔗URLの不要なパラメータを\n自動で編集することができます。")
+    .addFields(
+      {
+        name: "🐥X（旧Twitter）をFXTwitterに置き換える",
+        value: "`/fxtwitter`で設定できます。",
+        inline: false
+      }
+    );
 
   const detailEmbed = new EmbedBuilder()
     .setColor(Colors.Blue)
+    .setTitle("❓よくある質問")
     .addFields(
       {
-        name: "自動で編集してほしくないチャンネルがある",
+        name: "🛠️自動で編集してほしくないチャンネルがある",
         value:
           "自動で編集してほしくないチャンネルでは、\nこのBotの閲覧権限を剥奪することで\n編集できなくできます。",
         inline: false,
       },
       {
-        name: "メンションについて",
+        name: "📢メンションについて",
         value: "メンションは自動的に無効化されます。",
         inline: false,
       }
