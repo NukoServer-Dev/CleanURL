@@ -1,6 +1,7 @@
 import {
   Colors,
   EmbedBuilder,
+  PermissionFlagsBits,
   SlashCommandBuilder,
   type ChatInputCommandInteraction,
   type Client,
@@ -29,6 +30,7 @@ export const commandData = [
   new SlashCommandBuilder()
     .setName("fxtwitter")
     .setDescription("x（旧Twitter）のリンクを自動でFXTwitterに置き換えるかを設定します。")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addStringOption((option) =>
       option
         .setName("setting")
