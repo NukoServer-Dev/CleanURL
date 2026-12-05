@@ -1,4 +1,5 @@
 import {
+  AttachmentBuilder,
   AttachmentFlags,
   ChannelType,
   type Client,
@@ -61,10 +62,10 @@ async function sendCleanedMessage(
       }
 
       return false;
-    }).map((attachment) => ({
-      attachment: attachment.url,
-      name: attachment.name,
-    }));
+    }).map((attachment) => {
+      const file = new AttachmentBuilder(attachment.url, { name: attachment.name });
+      return attachment.spoiler ? file.setSpoiler() : file;
+    });
 
     if (files) {
       await webhook.send({
