@@ -1,12 +1,13 @@
 import {
+  AttachmentBuilder,
+  AttachmentFlags,
   ChannelType,
-  Colors,
-  EmbedBuilder,
   type Client,
   type Message,
 } from "discord.js";
 import { countParams, paramData, reloadParams } from "./url";
 import { exec } from "child_process";
+import { db } from "./prisma/db";
 
 type ParamRule = {
   type?: "black" | "white";
@@ -38,6 +39,45 @@ async function sendCleanedMessage(
     webhook = await message.channel.createWebhook({
       name: "CleanURL",
     });
+  }
+
+  if (message.attachments.size > 0) {
+    const files = message.attachments.filter((attachment) => {
+      const flags = attachment.flags;
+
+      const isExplicit = flags?.has(
+        AttachmentFlags.ContainsExplicitContent
+      ) ?? false;
+
+      const isGore = flags?.has(
+        AttachmentFlags.ContainsGoreContent
+      ) ?? false;
+
+      const isSelfHarm = flags?.has(
+        AttachmentFlags.ContainsSelfHarmContent
+      ) ?? false;
+
+      if (!isExplicit && !isGore && !isSelfHarm) {
+        return true;
+      }
+
+      return false;
+    }).map((attachment) => {
+      const file = new AttachmentBuilder(attachment.url, { name: attachment.name });
+      return attachment.spoiler ? file.setSpoiler() : file;
+    });
+
+    if (files) {
+      await webhook.send({
+        content,
+        username: message.author.displayName,
+        avatarURL: message.author.displayAvatarURL(),
+        allowedMentions: { parse: [] },
+        files: files
+      });
+      await message.delete();
+      return;
+    }
   }
 
   await webhook.send({
@@ -95,6 +135,9 @@ export async function registerCleanMessage(client: Client) {
       if (!urls) return;
 
       let messageContent = message.content;
+      const isFxTwitterEnabled = await db.orm.public.FXTwitter.first({
+        guildid: String(message.guild.id),
+      });
 
       for (const url of urls) {
         let urlobj: URL;
@@ -102,6 +145,17 @@ export async function registerCleanMessage(client: Client) {
           urlobj = new URL(url);
         } catch {
           continue;
+        }
+
+        if (isFxTwitterEnabled) {
+          if (
+            urlobj.hostname === "x.com" || 
+            urlobj.hostname === "twitter.com" || 
+            urlobj.hostname == "www.twitter.com" || 
+            urlobj.hostname == "mobile.twitter.com" ||
+            urlobj.hostname == "www.x.com") {
+            urlobj.hostname = "fxtwitter.com"
+          }
         }
 
         const params = new URLSearchParams(urlobj.searchParams);
