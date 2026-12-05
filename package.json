@@ -6,6 +6,7 @@
   "scripts": {
     "typecheck": "bun check",
     "discordbot": "bun discordbot/index.ts",
+    "sync-slash": "bun discordbot/register.ts",
     "contract:emit": "prisma contract emit",
     "migrate": "prisma db migrate"
   },

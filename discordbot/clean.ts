@@ -7,6 +7,7 @@ import {
 } from "discord.js";
 import { countParams, paramData, reloadParams } from "./url";
 import { exec } from "child_process";
+import { db } from "./prisma/db";
 
 type ParamRule = {
   type?: "black" | "white";
@@ -95,6 +96,9 @@ export async function registerCleanMessage(client: Client) {
       if (!urls) return;
 
       let messageContent = message.content;
+      const isFxTwitterEnabled = await db.orm.public.FXTwitter.first({
+        guildid: String(message.guild.id),
+      });
 
       for (const url of urls) {
         let urlobj: URL;
@@ -102,6 +106,12 @@ export async function registerCleanMessage(client: Client) {
           urlobj = new URL(url);
         } catch {
           continue;
+        }
+
+        if (isFxTwitterEnabled) {
+          if (urlobj.hostname == "x.com" || urlobj.hostname || "twitter.com") {
+            urlobj.hostname = "fxtwitter.com"
+          }
         }
 
         const params = new URLSearchParams(urlobj.searchParams);
