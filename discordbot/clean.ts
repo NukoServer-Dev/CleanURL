@@ -14,18 +14,52 @@ type ParamRule = {
   items: string[];
 };
 
-function filterParams(params: URLSearchParams, rule: ParamRule): void {
+function filterParams(params: URLSearchParams, rule: ParamRule): boolean {
+  let changed = false;
   if (rule.type === "white") {
     for (const key of [...params.keys()]) {
       if (!rule.items.includes(key)) {
         params.delete(key);
+        changed = true;
       }
     }
   } else {
     for (const item of rule.items) {
-      params.delete(item);
+      if (params.has(item)) {
+        params.delete(item);
+        changed = true;
+      }
     }
   }
+  return changed;
+}
+
+/**
+ * 本文中のURLに付随する末尾の句読点を取り除く。
+ */
+function trimTrailingPunctuation(url: string): string {
+  let end = url.length;
+
+  while (end > 0) {
+    const char = url.charAt(end - 1);
+
+    if (!")]}>.,;:!?\"'".includes(char)) {
+      break;
+    }
+
+    if (char === ")") {
+      const segment = url.slice(0, end);
+      const open = (segment.match(/\(/g) ?? []).length;
+      const close = (segment.match(/\)/g) ?? []).length;
+      if (close <= open) {
+        break;
+      }
+    }
+
+    end--;
+  }
+
+  return url.slice(0, end);
 }
 
 async function sendCleanedMessage(
@@ -139,7 +173,9 @@ export async function registerCleanMessage(client: Client) {
         guildid: String(message.guild.id),
       });
 
-      for (const url of urls) {
+      for (const rawUrl of urls) {
+        const url = trimTrailingPunctuation(rawUrl);
+
         let urlobj: URL;
         try {
           urlobj = new URL(url);
@@ -147,6 +183,7 @@ export async function registerCleanMessage(client: Client) {
           continue;
         }
 
+        let hostChanged = false;
         if (isFxTwitterEnabled) {
           if (
             urlobj.hostname === "x.com" || 
@@ -155,6 +192,7 @@ export async function registerCleanMessage(client: Client) {
             urlobj.hostname == "mobile.twitter.com" ||
             urlobj.hostname == "www.x.com") {
             urlobj.hostname = "fxtwitter.com"
+            hostChanged = true;
           }
         }
 
@@ -162,19 +200,25 @@ export async function registerCleanMessage(client: Client) {
         const hostParam = paramData.get(urlobj.hostname) as
           ParamRule | undefined;
 
+        let paramsChanged = false;
         if (hostParam) {
-          filterParams(params, hostParam);
+          paramsChanged = filterParams(params, hostParam);
         } else {
           const more = paramData.get("more") as ParamRule | undefined;
           if (!more) {
             console.log("パラメータデータが読み込まれていません。");
             return;
           }
-          filterParams(params, more);
+          paramsChanged = filterParams(params, more);
         }
 
-        urlobj.search = params.toString();
-        messageContent = messageContent.replaceAll(url, urlobj.toString());
+        if (paramsChanged) {
+          urlobj.search = params.toString();
+        }
+
+        if (paramsChanged || hostChanged) {
+          messageContent = messageContent.replaceAll(url, urlobj.toString());
+        }
       }
 
       if (messageContent !== message.content) {
