@@ -26,7 +26,7 @@ client.on("clientReady", async () => {
     setInterval(() => {
         client.user?.setActivity({
             type: ActivityType.Custom,
-            name: "URLを視聴中"
+            name: `/help | ${client.guilds.cache.size}鯖`
         })
     }, 10000)
     
